@@ -1,6 +1,11 @@
 #include<iostream>
 #include<string>
 #include<fstream>
+#include<vector>
+#include<list>
+#include<set>
+#include<map>
+#include<stack>
 
 using namespace std;
 
@@ -166,7 +171,7 @@ public:
 
 		fin.read(reinterpret_cast<char*>(&lungimeTitlu), sizeof(lungimeTitlu));
 		titlu.resize(lungimeTitlu);
-		fin.read(titlu.data(), sizeof(titlu[0]) * lungimeTitlu);
+		fin.read(&titlu[0], sizeof(titlu[0]) * lungimeTitlu);
 
 		fin.read(reinterpret_cast<char*>(&pret), sizeof(pret));
 
@@ -174,11 +179,11 @@ public:
 
 		fin.read(reinterpret_cast<char*>(&lungimeNume), sizeof(lungimeNume));
 		numeAutor.resize(lungimeNume);
-		fin.read(numeAutor.data(), sizeof(numeAutor[0]) * lungimeNume);
+		fin.read(&numeAutor[0], sizeof(numeAutor[0]) * lungimeNume);
 
 		fin.read(reinterpret_cast<char*>(&lungimeNationalitate), sizeof(lungimeNationalitate));
 		nationalitateAutor.resize(lungimeNationalitate);
-		fin.read(nationalitateAutor.data(), sizeof(nationalitateAutor[0]) * lungimeNationalitate);
+		fin.read(&nationalitateAutor[0], sizeof(nationalitateAutor[0]) * lungimeNationalitate);
 
 		if (fin)
 		{
@@ -190,6 +195,25 @@ public:
 	bool operator<(const Carte& c) const
 	{
 		return this->pret < c.pret;
+	}
+};
+
+template<typename T>
+class StatisticaInterface {
+public:
+	virtual T suma(T a, T b) = 0;
+	virtual T medie(T a, T b) = 0;
+};
+
+template<typename T>
+class Statistica : public StatisticaInterface<T> {
+public:
+	T suma(T a, T b) {
+		return a + b;
+	}
+
+	T medie(T a, T b) {
+		return (a + b) / 2;
 	}
 };
 
@@ -289,6 +313,76 @@ int main() {
 		cout << endl;
 	}
 	finBinar.close();
+
+	cout << "\n======= template ======\n";
+
+	StatisticaInterface<int>* statInt = new Statistica<int>();
+	cout << endl << statInt->suma(300, 450);
+	delete statInt;
+
+	StatisticaInterface<float>* statFloat = new Statistica<float>();
+	cout << endl << statFloat->medie(35, 42.5);
+	delete statFloat;
+
+	cout << "\n\n======= stl ======\n\n";
+
+	vector<int> v;
+	v.push_back(c1.getNrPagini());
+	v.push_back(c2.getNrPagini());
+	v.push_back(c3.getNrPagini());
+
+	for (unsigned int i = 0; i < v.size(); i++)
+	{
+		cout << v.at(i) << " ";
+	}
+	cout << endl;
+
+	v.pop_back();
+
+	for (vector<int>::iterator it = v.begin(); it != v.end(); it++)
+	{
+		cout << *it << " ";
+	}
+	cout << endl;
+
+	list<string> l;
+	l.push_back("Ion");
+	l.push_back("Morometii");
+	l.push_front("Ciuma");
+
+	for (list<string>::iterator it = l.begin(); it != l.end(); it++)
+	{
+		cout << *it << " ";
+	}
+	cout << endl;
+
+	set<Carte> s;
+	s.insert(c2);
+	s.insert(c1);
+	s.insert(c3);
+
+	for (Carte c : s)
+	{
+		c.afisare();
+	}
+	cout << endl;
+
+	map<int, string> m;
+	m.insert(make_pair(1, "Ion"));
+	m.insert(pair<int, string>(2, "Morometii"));
+
+	cout << endl << m[2] << endl;
+
+	stack<string> st;
+	st.push("Ion");
+	st.push("Morometii");
+	st.push("Ciuma");
+
+	while (!st.empty())
+	{
+		cout << st.top() << endl;
+		st.pop();
+	}
 
 	return 0;
 }
