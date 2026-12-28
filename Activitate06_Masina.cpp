@@ -1,5 +1,6 @@
 #include<iostream>
 #include<string>
+#include<fstream>
 
 using namespace std;
 
@@ -102,6 +103,90 @@ public:
 		return *this;
 	}
 
+	friend ofstream& operator<<(ofstream& fout, const Masina& m)
+	{
+		fout << m.id << " " << m.model << " " << m.pret
+			<< " " << m.nrLocuri << " " << m.proprietar.getNume()
+			<< " " << m.proprietar.getOras() << endl;
+
+		return fout;
+	}
+
+	friend ifstream& operator>>(ifstream& fin, Masina& m)
+	{
+		int id;
+		string model;
+		float pret;
+		int nrLocuri;
+		string numeProprietar;
+		string orasProprietar;
+
+		if (fin >> id >> model >> pret >> nrLocuri >> numeProprietar >> orasProprietar)
+		{
+			Masina copieMasina(id, model, pret, nrLocuri, numeProprietar, orasProprietar);
+			m = copieMasina;
+		}
+		return fin;
+	}
+
+	void serializareBinara(ofstream& fout) const
+	{
+		fout.write(reinterpret_cast<const char*>(&this->id), sizeof(this->id));
+
+		int lungimeModel = this->model.size();
+		fout.write(reinterpret_cast<const char*>(&lungimeModel), sizeof(lungimeModel));
+		fout.write(this->model.c_str(), sizeof(this->model[0]) * lungimeModel);
+
+		fout.write(reinterpret_cast<const char*>(&this->pret), sizeof(this->pret));
+
+		fout.write(reinterpret_cast<const char*>(&this->nrLocuri), sizeof(this->nrLocuri));
+
+		int lungimeNume = this->proprietar.getNume().size();
+		fout.write(reinterpret_cast<const char*>(&lungimeNume), sizeof(lungimeNume));
+		fout.write(this->proprietar.getNume().c_str(), sizeof(this->proprietar.getNume()[0]) * lungimeNume);
+
+		int lungimeOras = this->proprietar.getOras().size();
+		fout.write(reinterpret_cast<const char*>(&lungimeOras), sizeof(lungimeOras));
+		fout.write(this->proprietar.getOras().c_str(), sizeof(this->proprietar.getOras()[0]) * lungimeOras);
+	}
+
+	void deserializareBinara(ifstream& fin)
+	{
+		int id;
+		int lungimeModel;
+		string model;
+		float pret;
+		int nrLocuri;
+		int lungimeNume;
+		string numeProprietar;
+		int lungimeOras;
+		string orasProprietar;
+
+		fin.read(reinterpret_cast<char*>(&id), sizeof(id));
+
+		fin.read(reinterpret_cast<char*>(&lungimeModel), sizeof(lungimeModel));
+		model.resize(lungimeModel);
+		fin.read(&model[0], sizeof(model[0]) * lungimeModel);
+
+		fin.read(reinterpret_cast<char*>(&pret), sizeof(pret));
+
+		fin.read(reinterpret_cast<char*>(&nrLocuri), sizeof(nrLocuri));
+
+		fin.read(reinterpret_cast<char*>(&lungimeNume), sizeof(lungimeNume));
+		numeProprietar.resize(lungimeNume);
+		fin.read(&numeProprietar[0], sizeof(numeProprietar[0]) * lungimeNume);
+
+		fin.read(reinterpret_cast<char*>(&lungimeOras), sizeof(lungimeOras));
+		orasProprietar.resize(lungimeOras);
+		fin.read(&orasProprietar[0], sizeof(orasProprietar[0]) * lungimeOras);
+
+		if (fin)
+		{
+			Masina copieMasina(id, model, pret, nrLocuri, numeProprietar, orasProprietar);
+			*this = copieMasina;
+		}
+	}
+
 	bool operator<(const Masina& m) const
 	{
 		return this->pret < m.pret;
@@ -151,6 +236,59 @@ int main() {
 	Vehicul* v = &m3;
 	v->afisare();
 	cout << endl << "Nr. locuri prin pointer la baza: " << v->getNrLocuri();
+
+	cout << "\n\n======= text ======\n";
+
+	ofstream fout("masini.txt");
+	if (!fout.is_open())
+	{
+		throw ExceptieCustom("Nu s-a putut deschide fisierul pentru scriere.");
+	}
+	fout << m1 << m2 << m3;
+	fout.close();
+
+	ifstream fin("masini.txt");
+	if (!fin.is_open())
+	{
+		throw ExceptieCustom("Nu s-a putut deschide fisierul pentru citire.");
+	}
+
+	Masina masinaCitita;
+	cout << endl << endl << "Citite din fisier:";
+	while (fin >> masinaCitita) {
+		masinaCitita.afisare();
+		cout << endl;
+	}
+	fin.close();
+
+	cout << "\n======= binar ======\n";
+
+	ofstream foutBinar("masini.bin", ios::binary);
+	if (!foutBinar.is_open())
+	{
+		throw ExceptieCustom("Nu s-a putut deschide fisierul binar pentru scriere.");
+	}
+	m1.serializareBinara(foutBinar);
+	m2.serializareBinara(foutBinar);
+	m3.serializareBinara(foutBinar);
+	foutBinar.close();
+
+	ifstream finBinar("masini.bin", ios::binary);
+	if (!finBinar.is_open())
+	{
+		throw ExceptieCustom("Nu s-a putut deschide fisierul binar pentru citire.");
+	}
+
+	Masina masinaCititaBinar;
+	cout << endl << endl << "Citite din fisier binar:";
+	while (finBinar.peek() != EOF)
+	{
+		masinaCititaBinar.deserializareBinara(finBinar);
+		if (!finBinar) break;
+		masinaCititaBinar.afisare();
+		cout << endl;
+	}
+	finBinar.close();
 
 	return 0;
 }
